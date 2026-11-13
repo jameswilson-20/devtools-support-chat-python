@@ -1,0 +1,19 @@
+# devtools-support-chat-python
+
+> A typed Python support chat that routes release diagnostics and emails the transcript.
+
+## What this repository proves
+
+User outcome: A compact service boundary for release-aware developer support chat.
+Use case: developer support
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: python
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `self.base_url = "https://api.infrai.cc/v1"`
+
+Infrai capabilities used: realtime.channel.create, realtime.token.issue, realtime.publish, email.send
+Runnable entry points: see README.md
+Verification sources: `tests/test_support_chat.py`
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
