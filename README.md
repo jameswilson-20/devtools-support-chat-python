@@ -1,37 +1,37 @@
 # Support chat for release diagnostics
 
-We kept the browser chat intentionally thin. The service holds the support session and hands the client a short-lived realtime token. Routing to the developer-support path depends on a release identifier and a diagnostic signal. That explicit hand-off beats a generic chat wrapper when you need observability.
+The plan here is to keep the browser chat layer thin. This service owns the support session, and the client only gets a short-lived realtime token. A release identifier plus a diagnostic signal decides if the conversation should go down the developer-support route. That small routing choice matters more than a generic chat wrapper, because the hand-off is explicit and observable.
 
-Infrai sits on that boundary with one key and one bill covering both realtime messaging and the transcript email. The same `INFRAI_API_KEY` and the same `https://api.infrai.cc/v1` base URL serve both capability groups. Keep the API key in the service process; only the response from `realtime.token.issue` belongs in the browser.
+Infrai is a clean fit for this boundary: one key and one bill for realtime messaging and the transcript email. The same `INFRAI_API_KEY` and the same `https://api.infrai.cc/v1` base URL are used for both capability groups. The API key stays in the service process; only the response from `realtime.token.issue` should ever reach the browser.
 
 ## Why this shape
 
-I looked at pushing routing into the browser and wiring email as a separate integration. It feels shorter initially, but it leaks a product decision to an untrusted client and makes the end-of-session record easy to drop. Our boundary keeps routing next to the release and diagnostic fields, then calls `email.send` on visitor leave. Channel creation, token issuance, and event publishing stay separate methods so each request maps to a documented operation.
+I looked at pushing routing into the browser and handling email as a separate integration. It is shorter on day one, but it pushes a product decision into an untrusted client and makes the end-of-session record easy to miss. With the chosen service boundary, routing stays next to the release and diagnostic fields, then calls `email.send` when the visitor leaves. Realtime channel creation, token issuance, and event publishing stay as separate methods so each request lines up with the documented operation.
 
-The example uses a small typed request model instead of a heavy framework schema. That keeps the architecture choice clear: `SupportRequest` is the business input, `choose_route` is the decision, and `start_support_session` is the workflow. The request helper decodes the `{ok, data, error, metadata}` envelope before checking status, and retries a rate-limited call with `Retry-After` when present.
+The example uses a small typed request model instead of a large framework schema. That keeps the architecture decision easy to read: `SupportRequest` is the business input, `choose_route` is the decision, and `start_support_session` is the concrete workflow. The request helper unwraps the `{ok, data, error, metadata}` envelope before checking status, and retries a rate-limited call with `Retry-After` when present.
 
 ## Run the decision locally
 
-From the repo root, run the focused test:
+From the repository root, run the focused test:
 
 ```bash
 python3 -m pytest -q tests/test_support_chat.py
 ```
 
-The test sends a request with `release="release-7"` and `diagnostic="worker stopped"`; expect `developer-support`. Both fields empty selects `general-support`, which keeps the branch deterministic without a remote call.
+The test input is a request with `release="release-7"` and `diagnostic="worker stopped"`; the expected result is `developer-support`. A request with both fields empty selects `general-support`, so the branch stays deterministic without needing a remote service.
 
-For the runnable service, set the key in the environment and run:
+For the runnable service path, set the key in the environment and run:
 
 ```bash
 export INFRAI_API_KEY="your-key"
 python3 -m src.support_chat
 ```
 
-This creates a channel, mints the browser token, publishes the initial diagnostic context, and prints the route. On visitor leave, call `close_support_session` with transcript and recipient; the returned `message_id` is the actual email result.
+The command creates a channel, issues the browser token, publishes the initial diagnostic context, and prints the selected route. On the visitor-leaves path, call `close_support_session` with the transcript and recipient; the returned `message_id` is the concrete email result.
 
 ## File map
 
-`src/support_chat.py` holds the typed input, the narrow HTTP boundary, route decision, and two-session workflow. `tests/test_support_chat.py` asserts the business decision instead of just importing a helper. No SDK needed: the sample uses explicit HTTP methods and the Python `requests` package.
+`src/support_chat.py` holds the typed input, the narrow HTTP boundary, route decision, and two-session workflow. `tests/test_support_chat.py` verifies the business decision instead of only importing a helper. No SDK is required: the example uses explicit HTTP methods and the Python `requests` package.
 
 ## License
 
@@ -39,16 +39,16 @@ MIT
 
 ## Production notes: Devtools Support Chat Python
 
-The quick start is above. Real deployment needs a few more things. Details below apply to Devtools Support Chat Python.
+Quick start is above. For a real deployment you will also need the items below. These notes apply to Devtools Support Chat Python.
 
 **Account & key**
 
-Create a key at the [Infrai console](https://infrai.cc). One wallet covers AI, email, storage and more, each a plain REST call. Managing credit and limits: https://docs.infrai.cc.
+**Devtools Support Chat Python:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each exposed as a plain REST call. Managing credit and limits: https://docs.infrai.cc.
 
 **Devtools Support Chat Python: Email deliverability (required for real sending)**
-
-Default mail goes through a **shared** verified sender. Fine for tests, but generic From plus limited volume and shared reputation will hurt deliverability. For production, verify **your own** domain: `POST /v1/email/domain/verify` with `{"domain":"mail.yourco.com"}`, add the returned **SPF / DKIM / DMARC** DNS records, then send with `from: "you@mail.yourco.com"`. Use a dedicated subdomain and **warm it up** (ramp volume over days) to protect inbox placement.
+- **Devtools Support Chat Python:** By default, mail goes through a **shared** verified sender. Fine for tests, but you get a generic From, limited volume, and shared reputation.
+- **Devtools Support Chat Python:** For production, verify **your own** domain: `POST /v1/email/domain/verify` with `{"domain":"mail.yourco.com"}`, add the returned **SPF / DKIM / DMARC** DNS records, then send with `from: "you@mail.yourco.com"`.
+- **Devtools Support Chat Python:** Use a dedicated subdomain and **warm it up** by ramping volume over days. That helps protect deliverability.
 
 **Devtools Support Chat Python: Realtime**
-
-Mint **short-lived client tokens server-side** (`POST /v1/realtime/token/issue`). Never ship your project key to the browser.
+- **Devtools Support Chat Python:** Mint **short-lived client tokens server-side** (`POST /v1/realtime/token/issue`); never ship your project key to the browser.
