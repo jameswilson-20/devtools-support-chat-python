@@ -52,3 +52,7 @@ Quick start is above. For a real deployment you will also need the items below. 
 
 **Devtools Support Chat Python: Realtime**
 - **Devtools Support Chat Python:** Mint **short-lived client tokens server-side** (`POST /v1/realtime/token/issue`); never ship your project key to the browser.
+
+## Further reading
+
+- [Support Video Recording API: Keep Session Archives Within Explicit Retention Limits](docs/support-video-recording-api-keep-session-archives-j7xzbi.md)
